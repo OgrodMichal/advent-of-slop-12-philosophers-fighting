@@ -3,7 +3,7 @@
 import '@fontsource/press-start-2p';
 import '@fontsource/vt323';
 import './style.css';
-import { ABILITY_TEXT, OWL_WRONG, PHILOSOPHERS, type Philosopher, type Statement } from './data';
+import { ABILITY_TEXT, BOSS, OWL_WRONG, PHILOSOPHERS, type Philosopher, type Statement } from './data';
 import { isMuted, setMuted, sfx, unlockAudio } from './audio';
 import { H, W, drawPortrait, drawStage, newStage, type Side, type Speaker } from './stage';
 
@@ -48,7 +48,7 @@ const overlay = el('.overlay');
 const muteBtn = el<HTMLButtonElement>('.mute');
 const plates: Record<Side, HTMLElement> = { left: el('.plate.left'), right: el('.plate.right') };
 
-/** `#shot` freezes the game on a fight, for the preview picture. `#shot-press`, `#shot-select` and `#shot-bracket` do the same for those screens. */
+/** `#shot` freezes the game on a fight, for the preview picture. `#shot-press`, `#shot-boss`, `#shot-select` and `#shot-bracket` do the same for those screens. */
 const SHOT = location.hash.startsWith('#shot');
 
 const stage = newStage();
@@ -325,6 +325,7 @@ async function debate(me: Philosopher, opp: Philosopher, round: number): Promise
     return true;
   };
 
+  if (opp.id === BOSS.id) await say('owl', 'A change to the programme. The other finalist read his posts and withdrew. Taking the podium: Kai, who is 14 and has read half a Wikipedia page.');
   await say('owl', `${ROUNDS[round]}: ${me.name} against ${opp.name}. ${ROUND_RULES[round]} Hoo.`);
   await say('right', opp.intro);
 
@@ -393,6 +394,21 @@ async function debate(me: Philosopher, opp: Philosopher, round: number): Promise
   return won;
 }
 
+/** However the final went, Kai ends it his way. */
+async function drama(me: Philosopher, won: boolean): Promise<void> {
+  await shout('right', 'WHATEVER!');
+  await say('right', won ? "This whole tournament is cringe. You're all NPCs. I'm the main character." : "See? I knew I'd win. Winning is meaningless anyway. Trophies are for sheep.");
+  await say('right', "...Nobody clapped. Nobody EVER claps. I'm deleting my account.");
+  stage.hitAt.right = performance.now();
+  await say('right', "I DIDN'T ASK TO BE BORN!");
+  stage.right = null;
+  plates.right.hidden = true;
+  stage.flashAt = performance.now();
+  sfx.hit();
+  await say('owl', 'He has left the agora, and the group chat. Sophocles wrote: "Not to be born is, beyond all estimation, best." He was about ninety at the time.');
+  await say('owl', won ? `The title goes to ${me.name}. Hoo.` : `He won, technically. He also left, so the title goes to ${me.name} anyway. Hoo.`);
+}
+
 interface Tie {
   a: Philosopher;
   b: Philosopher;
@@ -401,6 +417,9 @@ interface Tie {
 
 function showOverlay(build: (root: HTMLElement) => void): void {
   portraits.length = 0;
+  nametag.textContent = '';
+  textEl.textContent = '';
+  moreEl.hidden = true;
   overlay.replaceChildren();
   build(overlay);
   overlay.hidden = false;
@@ -512,6 +531,7 @@ function bracketScreen(rounds: Tie[][], me: Philosopher, opp: Philosopher, round
     showOverlay((root) => {
       add(root, 'h2', round === 0 ? 'The draw' : `Through to the ${ROUNDS[round]!.toLowerCase()}`);
       renderBracket(root, rounds, me);
+      if (opp.id === BOSS.id) add(root, 'p', 'Your fellow finalist has withdrawn. Someone called Kai has taken the place.', 'small');
       const rule = round === 0 ? 'One reply per point.' : round === 1 ? 'One press, then the rebuttal.' : 'Two presses, then the rebuttal.';
       add(root, 'p', `${ROUNDS[round]}: ${me.name} against ${opp.name}. ${rule}`, 'small');
       const go = button('Debate');
@@ -526,12 +546,16 @@ function bracketScreen(rounds: Tie[][], me: Philosopher, opp: Philosopher, round
   });
 }
 
-function endScreen(rounds: Tie[][], me: Philosopher, wins: number): Promise<void> {
+function endScreen(rounds: Tie[][], me: Philosopher, wins: number, walkover: boolean): Promise<void> {
   return new Promise((resolve) => {
     showOverlay((root) => {
-      const all = wins === ROUNDS.length;
-      add(root, 'h1', all ? 'PHILOSOPHER KING' : 'OUT-DEEPED');
-      add(root, 'h2', all ? `${me.name} wins the tournament` : `${me.name} went out in the ${ROUNDS[wins]!.toLowerCase()}`);
+      const all = wins === ROUNDS.length || walkover;
+      add(root, 'h1', walkover ? 'KING BY DRAMA' : all ? 'PHILOSOPHER KING' : 'OUT-DEEPED', 'sm');
+      add(
+        root,
+        'h2',
+        walkover ? `${me.name} lost the final and got the title anyway` : all ? `${me.name} wins the tournament` : `${me.name} went out in the ${ROUNDS[wins]!.toLowerCase()}`,
+      );
       renderBracket(root, rounds, me);
       add(
         root,
@@ -563,8 +587,11 @@ async function tournament(me: Philosopher): Promise<void> {
   let alive = shuffle(PHILOSOPHERS);
   const rounds: Tie[][] = [];
   let wins = 0;
+  let walkover = false;
   for (let round = 0; round < ROUNDS.length; round++) {
-    const ties = pairUp(alive);
+    // The final is never the one the bracket promised.
+    const last = round === ROUNDS.length - 1;
+    const ties = last ? [{ a: me, b: BOSS, winner: null }] : pairUp(alive);
     rounds.push(ties);
     const mine = ties.find((t) => t.a.id === me.id || t.b.id === me.id)!;
     const opp = mine.a.id === me.id ? mine.b : mine.a;
@@ -574,11 +601,17 @@ async function tournament(me: Philosopher): Promise<void> {
     mine.winner = won ? me : opp;
     // The other debates happen off stage.
     for (const t of ties) t.winner ??= pick([t.a, t.b]);
+    if (last) {
+      await drama(me, won);
+      walkover = !won;
+      // He left, so the title is the player's either way.
+      mine.winner = me;
+    }
     if (!won) break;
     wins++;
     alive = ties.map((t) => t.winner!);
   }
-  await endScreen(rounds, me, wins);
+  await endScreen(rounds, me, wins, walkover);
 }
 
 async function run(): Promise<void> {
@@ -595,7 +628,8 @@ async function run(): Promise<void> {
     return;
   }
   if (SHOT) {
-    await debate(by('socrates'), by('nietzsche'), location.hash === '#shot-press' ? 1 : 0);
+    if (location.hash === '#shot-boss') await debate(by('socrates'), BOSS, 2);
+    else await debate(by('socrates'), by('nietzsche'), location.hash === '#shot-press' ? 1 : 0);
     return;
   }
   for (;;) {

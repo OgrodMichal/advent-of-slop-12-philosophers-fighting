@@ -5,7 +5,9 @@ philosophers."
 
 A pixel debate tournament. Eight philosophers (Socrates, Plato, Diogenes, Descartes, Kant, Nietzsche, Camus and de
 Beauvoir) have discovered inspirational quotes. You pick one and are drawn into a bracket of quarterfinal, semifinal
-and final; the other debates happen off stage.
+and final; the other debates happen off stage. The final is never against the philosopher the bracket promised:
+Kai, who is 14 and has read half a Wikipedia page, takes the podium, and ends it with a scene whether he wins or
+loses.
 
 - Each opponent says something "deep". Out of three replies about the same thing, one actually refutes it, and the Owl
   of Minerva then tells you what the philosopher really wrote.

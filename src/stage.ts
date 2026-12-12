@@ -39,6 +39,7 @@ const LOOKS: Record<PhilosopherId, Look> = {
   nietzsche: { skin: '#e6c4a4', hair: '#2a211c', robe: '#2b2b33', lip: '#8f5347' },
   camus: { skin: '#e2bd9b', hair: '#1e1a17', robe: '#b79c6e', lip: '#94574a' },
   beauvoir: { skin: '#eecdb2', hair: '#3a2418', robe: '#2f3f5a', lip: '#c0303a' },
+  teen: { skin: '#f0d6c2', hair: '#14121a', robe: '#17171c', lip: '#a0605a' },
 };
 
 const STARS: Array<[number, number, number]> = [];
@@ -374,6 +375,28 @@ function drawPhilosopher(ctx: CanvasRenderingContext2D, id: PhilosopherId, side:
       const s = Math.floor(t / 220) % 6;
       r(20, 11 - s, 1, 1, 'rgba(255,255,255,0.55)');
       r(21 - (s % 2), 8 - s, 1, 1, 'rgba(255,255,255,0.3)');
+      break;
+    }
+    case 'teen': {
+      mouth();
+      // Fringe over one eye, hood up, headphones round the neck
+      r(6, 3, 14, 1, '#2a2a33');
+      r(5, 4, 2, 13, '#2a2a33');
+      r(19, 4, 1, 4, '#2a2a33');
+      r(7, 3, 12, 3, look.hair);
+      r(7, 5, 2, 8, look.hair);
+      r(13, 6, 5, 2, look.hair);
+      r(14, 8, 4, 2, look.hair);
+      r(15, 10, 3, 1, look.hair);
+      r(10, 8, 2, 1, look.hair);
+      r(9, 16, 2, 3, '#c0303a');
+      r(15, 16, 2, 3, '#c0303a');
+      r(11, 19, 1, 5, '#e9e6e0');
+      r(14, 19, 1, 5, '#e9e6e0');
+      r(8, 24, 10, 1, '#2a2a33');
+      // Phone
+      r(20, 16, 3, 5, '#3a3a46');
+      r(21, 17, 1, 3, Math.floor(t / 400) % 2 === 0 ? '#9fd8ff' : '#c9ecff');
       break;
     }
     case 'beauvoir': {

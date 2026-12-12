@@ -294,7 +294,7 @@ body {
   gap: 2.4cqw;
   padding: 4cqw;
   text-align: center;
-  background: rgba(15, 10, 34, 0.86);
+  background: rgba(15, 10, 34, 0.9);
   z-index: 10;
   overflow-y: auto;
 }
@@ -308,6 +308,10 @@ body {
   line-height: 1.15;
   color: var(--gold);
   text-shadow: 0.6cqw 0.6cqw 0 var(--right);
+}
+.overlay h1.sm {
+  font-size: clamp(18px, 4.6cqw, 48px);
+  text-shadow: 0.4cqw 0.4cqw 0 var(--right);
 }
 .overlay h2 {
   margin: 0;

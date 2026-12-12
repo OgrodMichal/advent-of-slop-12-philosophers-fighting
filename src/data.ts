@@ -1,6 +1,6 @@
 // The cast and their "deep" statements. The statements are parody; the facts the owl gives are real.
 
-export type PhilosopherId = 'socrates' | 'plato' | 'diogenes' | 'descartes' | 'kant' | 'nietzsche' | 'camus' | 'beauvoir';
+export type PhilosopherId = 'socrates' | 'plato' | 'diogenes' | 'descartes' | 'kant' | 'nietzsche' | 'camus' | 'beauvoir' | 'teen';
 
 export interface Statement {
   /** The "I'm 14 and this is deep" version of something the philosopher is known for. */
@@ -497,6 +497,55 @@ export const PHILOSOPHERS: Philosopher[] = [
     ],
   },
 ];
+
+/** The last opponent. Not a philosopher and not selectable: he takes over the final. */
+export const BOSS: Philosopher = {
+  id: 'teen',
+  name: 'Kai (14)',
+  tagline: 'The internet, this year. Knows everything.',
+  intro: "I'm 14 and I already figured out everything you guys wrote. It's not that deep. Actually it is. You wouldn't get it.",
+  gloat: "Cope. I'm literally built for this.",
+  defeat: "Whatever. I wasn't even trying.",
+  opener: '',
+  ability: { kind: 'eliminate', name: 'Main character' },
+  press: [],
+  pose: [],
+  dodge: [
+    '"{k}" is literally common knowledge. Do your own research.',
+    'You are too old to get "{k}". No offence. Some offence.',
+    'I already explained "{k}" in a 40-minute video. It is unlisted.',
+  ],
+  statements: [
+    {
+      deep: 'Nietzsche said nothing matters. I read half a Wikipedia page, so I basically have a degree.',
+      key: 'nothing matters',
+      rebuttal: 'Nietzsche spent his life warning against nihilism. You would know if you had read the other half.',
+      shallow: ["Nothing matters, and I'm the only one brave enough to not care out loud.", 'Wikipedia is just a cave wall with citations.'],
+      fact: 'In his notebooks Nietzsche calls nihilism "the uncanniest of all guests". He wanted it overcome, not adopted.',
+    },
+    {
+      deep: 'Schopenhauer said life is suffering. He would have loved my playlist.',
+      key: 'life is suffering',
+      rebuttal: 'He also said music is what lifts us out of it, and he played the flute every day. Your playlist is his cure, not his gloom.',
+      shallow: ['Suffering is just happiness that got older.', 'My playlist has more pain in it than your whole bookshelf.'],
+      fact: 'Schopenhauer, "The World as Will and Representation" (1818): music gives a pause from the endless striving of the will. He did play the flute daily.',
+    },
+    {
+      deep: "Adults are all sheep. I'm the only one who's awake. Plato's cave, look it up.",
+      key: "the only one who's awake",
+      rebuttal: 'In the cave, everybody is sure they are the one seeing clearly. That is the whole trap.',
+      shallow: ["Sheep don't know they're sheep. Wolves don't have bedtimes.", "I woke up once and nobody noticed. That's society."],
+      fact: '"Republic", Book VII: the prisoners take the shadows for reality and would laugh at anyone who came back to tell them otherwise.',
+    },
+    {
+      deep: "Nobody understands me. Socrates was misunderstood too, so basically we're the same person.",
+      key: 'nobody understands me',
+      rebuttal: 'Socrates went out and asked other people questions all day. You have muted everyone.',
+      shallow: ['Being understood is for people with nothing going on inside.', "They didn't understand the ocean either, and it's still deep."],
+      fact: 'In the "Apology" Socrates describes going round the politicians, poets and craftsmen of Athens, questioning each of them.',
+    },
+  ],
+};
 
 export const OWL_WRONG: string[] = [
   'That is not an argument. That is a caption.',
