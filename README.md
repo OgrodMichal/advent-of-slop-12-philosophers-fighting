@@ -5,7 +5,7 @@ philosophers."
 
 A pixel debate game. Seven philosophers (Socrates, Diogenes, Descartes, Kant, Nietzsche, Camus and de Beauvoir) have
 discovered inspirational quotes. Each one says something "deep"; you pick the one reply out of three that actually
-refutes it, and the Owl of Minerva tells you what the philosopher really wrote. Two wrong replies and you are out of
+refutes it (the other two are about the same thing and only sound deep), and the Owl of Minerva tells you what the philosopher really wrote. Two wrong replies and you are out of
 credibility; three right ones and you move on to the next opponent.
 
 Play it: https://ogrodmichal.github.io/advent-of-slop-12-philosophers-fighting/

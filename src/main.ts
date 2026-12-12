@@ -2,7 +2,7 @@
 import '@fontsource/press-start-2p';
 import '@fontsource/vt323';
 import './style.css';
-import { OWL_WRONG, PHILOSOPHERS, SHALLOW, type Philosopher, type Statement } from './data';
+import { OWL_WRONG, PHILOSOPHERS, type Philosopher, type Statement } from './data';
 import { isMuted, setMuted, sfx, unlockAudio } from './audio';
 import { H, W, drawPortrait, drawStage, newStage, type Side, type Speaker } from './stage';
 
@@ -198,10 +198,9 @@ interface Choice {
 
 /** Shows the statement again above the stage, and the replies to pick from. */
 function choose(statement: Statement, canThink: boolean, onThink: () => void): Promise<Choice> {
-  const wrong = shuffle(SHALLOW).slice(0, 2);
   const options: Choice[] = shuffle([
     { text: statement.rebuttal, right: true },
-    ...wrong.map((text) => ({ text, right: false })),
+    ...statement.shallow.map((text) => ({ text, right: false })),
   ]);
   recallEl.textContent = `"${statement.deep}"`;
   recallEl.hidden = false;
