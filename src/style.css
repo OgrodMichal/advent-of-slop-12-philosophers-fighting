@@ -1,0 +1,411 @@
+:root {
+  --ink: #1b1338;
+  --paper: #fdf6e3;
+  --left: #2f8fd0;
+  --right: #d0483f;
+  --owl: #c98a2a;
+  --gold: #ffd24a;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: #0f0a22;
+  background-image: radial-gradient(#241a4a 1px, transparent 1px);
+  background-size: 12px 12px;
+  color: var(--paper);
+  font-family: 'VT323', ui-monospace, monospace;
+}
+
+#app {
+  min-height: 100dvh;
+  /* Room for the badge in the top right corner. */
+  padding-top: 2.2rem;
+  display: grid;
+  place-items: center;
+}
+
+.game {
+  position: relative;
+  width: min(100vw, (100dvh - 2.2rem) * 1.25, 1040px);
+  aspect-ratio: 5 / 4;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  background: var(--ink);
+  box-shadow: 0 0 0 4px #000, 0 0 60px #000;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+.stage {
+  position: relative;
+  flex: none;
+  aspect-ratio: 320 / 156;
+}
+
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.plate {
+  position: absolute;
+  top: 76%;
+  width: 30%;
+  height: 22%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8cqw;
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(7px, 1.5cqw, 15px);
+  color: #5a4c3a;
+  text-transform: uppercase;
+}
+.plate.left {
+  left: 9.4%;
+}
+.plate.right {
+  right: 9.4%;
+}
+.plate[hidden] {
+  display: none;
+}
+.pips {
+  display: flex;
+  gap: 0.7cqw;
+}
+.pip {
+  width: 2.2cqw;
+  height: 2.2cqw;
+  background: #8a7c66;
+  box-shadow: inset 0 0 0 0.35cqw #5a4c3a;
+}
+.plate.left .pip.on {
+  background: var(--left);
+}
+.plate.right .pip.on {
+  background: var(--right);
+}
+
+.recall {
+  position: absolute;
+  left: 50%;
+  top: 1.5%;
+  transform: translateX(-50%);
+  width: 62%;
+  padding: 1cqw 1.6cqw;
+  background: rgba(15, 10, 34, 0.88);
+  border: 0.4cqw solid var(--right);
+  font-size: clamp(13px, 2.9cqw, 28px);
+  line-height: 1;
+  text-align: center;
+}
+.recall[hidden] {
+  display: none;
+}
+
+.shout {
+  position: absolute;
+  top: 18%;
+  width: 46%;
+  aspect-ratio: 2 / 1;
+  display: grid;
+  place-items: center;
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(12px, 3.6cqw, 36px);
+  color: #fff;
+  text-shadow: 0.4cqw 0.4cqw 0 #000;
+  clip-path: polygon(0% 50%, 9% 36%, 3% 14%, 20% 22%, 26% 2%, 38% 18%, 50% 0%, 60% 17%, 74% 3%, 80% 22%, 97% 12%, 91% 36%, 100% 50%, 91% 64%, 98% 88%, 80% 78%, 73% 98%, 61% 82%, 50% 100%, 39% 83%, 26% 97%, 20% 78%, 3% 87%, 9% 64%);
+  animation: pop 0.75s steps(8) both;
+  pointer-events: none;
+}
+.shout.left {
+  left: 6%;
+  background: var(--left);
+}
+.shout.right {
+  right: 6%;
+  background: var(--right);
+}
+.shout[hidden] {
+  display: none;
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.2) rotate(-8deg);
+  }
+  25% {
+    transform: scale(1.25) rotate(3deg);
+  }
+  40% {
+    transform: scale(1) rotate(-2deg);
+  }
+  85% {
+    transform: scale(1) rotate(-2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.1) rotate(-2deg);
+    opacity: 0;
+  }
+}
+
+.mute {
+  position: absolute;
+  left: 1.2cqw;
+  top: 1.2cqw;
+  font: inherit;
+  font-size: clamp(13px, 2.4cqw, 22px);
+  padding: 0.2cqw 1cqw;
+  color: var(--paper);
+  background: rgba(15, 10, 34, 0.7);
+  border: 2px solid var(--paper);
+  cursor: pointer;
+  z-index: 5;
+}
+
+.panel {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 5.2cqw 3cqw 2cqw;
+  background: #120c2a;
+  border-top: 0.6cqw solid var(--paper);
+  cursor: pointer;
+  overflow-y: auto;
+}
+
+.nametag {
+  position: absolute;
+  left: 2cqw;
+  top: 0.8cqw;
+  padding: 0.6cqw 1.2cqw;
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(8px, 1.7cqw, 17px);
+  color: #fff;
+  border: 0.4cqw solid var(--paper);
+  background: #444;
+}
+.nametag.left {
+  background: var(--left);
+}
+.nametag.right {
+  background: var(--right);
+}
+.nametag.owl {
+  background: var(--owl);
+}
+.nametag:empty {
+  display: none;
+}
+
+.text {
+  font-size: clamp(17px, 4.3cqw, 42px);
+  line-height: 1.02;
+  min-height: 2em;
+}
+.text.owl {
+  color: #ffe9a0;
+}
+
+.more {
+  position: absolute;
+  right: 2.4cqw;
+  bottom: 1.4cqw;
+  font-size: clamp(14px, 3cqw, 28px);
+  color: var(--gold);
+  animation: bounce 0.6s steps(2) infinite;
+}
+.more[hidden] {
+  display: none;
+}
+@keyframes bounce {
+  50% {
+    transform: translateY(0.6cqw);
+  }
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+}
+.choices[hidden] {
+  display: none;
+}
+.choices button {
+  font: inherit;
+  font-size: clamp(15px, 3.1cqw, 30px);
+  line-height: 1;
+  text-align: left;
+  padding: 0.9cqw 1.4cqw;
+  color: var(--paper);
+  background: #241a4a;
+  border: 0.35cqw solid #6a5a9a;
+  cursor: pointer;
+}
+.choices button:hover,
+.choices button:focus-visible {
+  border-color: var(--gold);
+  background: #33205c;
+  outline: none;
+}
+.choices button b {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.5em;
+  color: var(--gold);
+  margin-right: 0.8em;
+  vertical-align: middle;
+  font-weight: normal;
+}
+.choices button.think {
+  position: absolute;
+  top: 0.8cqw;
+  right: 3cqw;
+  padding: 0.5cqw 1.2cqw;
+  font-size: clamp(13px, 2.5cqw, 24px);
+  background: transparent;
+  border-style: dashed;
+  color: #ffe9a0;
+}
+.choices button.gone {
+  visibility: hidden;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.4cqw;
+  padding: 4cqw;
+  text-align: center;
+  background: rgba(15, 10, 34, 0.86);
+  z-index: 10;
+  overflow-y: auto;
+}
+.overlay[hidden] {
+  display: none;
+}
+.overlay h1 {
+  margin: 0;
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(22px, 7.4cqw, 76px);
+  line-height: 1.15;
+  color: var(--gold);
+  text-shadow: 0.6cqw 0.6cqw 0 var(--right);
+}
+.overlay h2 {
+  margin: 0;
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(12px, 2.6cqw, 26px);
+  line-height: 1.4;
+}
+.overlay p {
+  margin: 0;
+  max-width: 34em;
+  font-size: clamp(16px, 3.4cqw, 32px);
+  line-height: 1.05;
+}
+.overlay p.small {
+  font-size: clamp(14px, 2.6cqw, 24px);
+  color: #b8a8e0;
+}
+.btn {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(12px, 2.4cqw, 24px);
+  padding: 1.6cqw 2.6cqw;
+  color: var(--ink);
+  background: var(--gold);
+  border: 0;
+  box-shadow: 0.5cqw 0.5cqw 0 var(--right);
+  cursor: pointer;
+}
+.btn:hover,
+.btn:focus-visible {
+  background: #fff;
+  outline: none;
+}
+
+.roster {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.6cqw;
+  width: 100%;
+}
+.roster button {
+  font: inherit;
+  padding: 0 0 1cqw;
+  color: var(--paper);
+  background: #241a4a;
+  border: 0.4cqw solid #6a5a9a;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6cqw;
+}
+.roster button:hover,
+.roster button:focus-visible {
+  border-color: var(--gold);
+  outline: none;
+}
+.roster canvas {
+  width: 100%;
+  image-rendering: pixelated;
+  display: block;
+}
+.roster .n {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(7px, 1.5cqw, 15px);
+  color: var(--gold);
+}
+.roster .t {
+  font-size: clamp(12px, 2.1cqw, 20px);
+  line-height: 0.95;
+  padding: 0 0.8cqw;
+  color: #b8a8e0;
+}
+
+/* Tall, narrow screens: the dialogue is free to grow under the stage. */
+@media (max-aspect-ratio: 4/5) {
+  #app {
+    place-items: start center;
+    padding-top: 2.6rem;
+  }
+  .game {
+    aspect-ratio: auto;
+    min-height: calc(100dvh - 2.6rem);
+  }
+  .panel {
+    padding-top: 8cqw;
+    padding-bottom: 8cqw;
+  }
+  .roster {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .overlay {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shout,
+  .more {
+    animation-duration: 0.01s;
+  }
+}

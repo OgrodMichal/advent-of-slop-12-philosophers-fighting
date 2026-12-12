@@ -1,29 +1,36 @@
-# My Advent of AI Slop entry
+# Deep Court: philosophers fighting
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+Day 12 of [Advent of AI Slop](https://advent-of-slop.quesma.com/day/12/): "Create a pixel fighter game between
+philosophers."
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+A pixel debate game. Seven philosophers (Socrates, Diogenes, Descartes, Kant, Nietzsche, Camus and de Beauvoir) have
+discovered inspirational quotes. Each one says something "deep"; you pick the one reply out of three that actually
+refutes it, and the Owl of Minerva tells you what the philosopher really wrote. Two wrong replies and you are out of
+credibility; three right ones and you move on to the next opponent.
 
-## Publishing
+Play it: https://ogrodmichal.github.io/advent-of-slop-12-philosophers-fighting/
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+## Sources
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+- Fonts: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) and
+  [VT323](https://fonts.google.com/specimen/VT323), both under the SIL Open Font License, bundled through
+  [Fontsource](https://fontsource.org).
+- The pixel art is drawn in code (`src/stage.ts`) and the sounds are synthesized in the browser (`src/audio.ts`).
+  No pictures or sound files are loaded.
+- The "deep" statements are parody. The facts the owl gives refer to the philosophers' own works and to the usual
+  sources about them: Plato's "Apology", Diogenes Laertius' "Lives of the Eminent Philosophers", Plutarch's "Life of
+  Alexander", Descartes' "Discourse on the Method" and "Meditations", Kant's "Groundwork", "Critique of Pure
+  Reason" and "On a Supposed Right to Lie", Nietzsche's "The Gay Science", "Twilight of the Idols", "Beyond Good and
+  Evil" and "Thus Spoke Zarathustra", Camus' "The Myth of Sisyphus" and "Return to Tipasa", and de Beauvoir's "The
+  Second Sex" and "The Ethics of Ambiguity".
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+## How it was made
 
-## More
+- Model: Claude Fable 5.2.
+- Agent: Claude Code.
+- Tokens: not measured.
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
-
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+## Commands
 
 ```sh
 pnpm install
