@@ -329,11 +329,11 @@ async function debate(me: Philosopher, opp: Philosopher, round: number): Promise
   await say('owl', `${ROUNDS[round]}: ${me.name} against ${opp.name}. ${ROUND_RULES[round]} Hoo.`);
   await say('right', opp.intro);
 
-  // A statement the player slips on is not lost: it goes to the back of the queue and comes round again.
+  // A statement the player slips on goes to the back of the queue and comes round again; one that has been refuted
+  // is gone for good. Three credibility against four statements, so the queue cannot run dry first.
   const queue = shuffle(opp.statements);
   for (;;) {
     const statement = queue.shift()!;
-    queue.push(statement);
     await say('right', statement.deep);
     let heard = statement.deep;
     let dropped = false;
@@ -359,6 +359,7 @@ async function debate(me: Philosopher, opp: Philosopher, round: number): Promise
       } else {
         if (await slip()) return false;
         dropped = true;
+        queue.push(statement);
       }
     }
     if (dropped) continue;
@@ -388,8 +389,9 @@ async function debate(me: Philosopher, opp: Philosopher, round: number): Promise
         await say('right', opp.defeat);
         return true;
       }
-    } else if (await slip()) {
-      return false;
+    } else {
+      if (await slip()) return false;
+      queue.push(statement);
     }
   }
 }
