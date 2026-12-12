@@ -1,8 +1,9 @@
-// Deep Court: a debate brawl between philosophers. They say something "deep"; you pick the reply that refutes it.
+// Deep Court: a debate tournament between philosophers. They say something "deep"; you press them with your own
+// philosopher's method and then pick the reply that refutes it.
 import '@fontsource/press-start-2p';
 import '@fontsource/vt323';
 import './style.css';
-import { OWL_WRONG, PHILOSOPHERS, type Philosopher, type Statement } from './data';
+import { ABILITY_TEXT, OWL_WRONG, PHILOSOPHERS, type Philosopher, type Statement } from './data';
 import { isMuted, setMuted, sfx, unlockAudio } from './audio';
 import { H, W, drawPortrait, drawStage, newStage, type Side, type Speaker } from './stage';
 
@@ -47,7 +48,7 @@ const overlay = el('.overlay');
 const muteBtn = el<HTMLButtonElement>('.mute');
 const plates: Record<Side, HTMLElement> = { left: el('.plate.left'), right: el('.plate.right') };
 
-/** `#shot` freezes the game on a fight, for the preview picture. */
+/** `#shot` freezes the game on a fight, for the preview picture. `#shot-press`, `#shot-select` and `#shot-bracket` do the same for those screens. */
 const SHOT = location.hash.startsWith('#shot');
 
 const stage = newStage();
@@ -73,6 +74,11 @@ function shuffle<T>(items: readonly T[]): T[] {
 
 function pick<T>(items: readonly T[]): T {
   return items[Math.floor(Math.random() * items.length)]!;
+}
+
+/** Puts the statement's key words into a philosopher's line. */
+function fill(template: string, statement: Statement): string {
+  return template.replaceAll('{k}', statement.key);
 }
 
 // One thing at a time waits for "next": a click on the dialogue, Space or Enter.
@@ -196,15 +202,18 @@ interface Choice {
   right: boolean;
 }
 
-/** Shows the statement again above the stage, and the replies to pick from. */
-function choose(statement: Statement, canThink: boolean, onThink: () => void): Promise<Choice> {
-  const options: Choice[] = shuffle([
-    { text: statement.rebuttal, right: true },
-    ...statement.shallow.map((text) => ({ text, right: false })),
-  ]);
-  recallEl.textContent = `"${statement.deep}"`;
+/** What the player can still strike out with their ability, if it is that kind. */
+interface Eliminate {
+  name: string;
+  available: () => boolean;
+  use: () => void;
+}
+
+/** Shows the opponent's last line above the stage, and the replies to pick from. */
+function choose(heard: string, label: string, options: Choice[], eliminate: Eliminate | null): Promise<Choice> {
+  recallEl.textContent = `"${heard}"`;
   recallEl.hidden = false;
-  nametag.textContent = 'Your reply';
+  nametag.textContent = label;
   nametag.className = 'nametag left';
   textEl.hidden = true;
   moreEl.hidden = true;
@@ -237,18 +246,18 @@ function choose(statement: Statement, canThink: boolean, onThink: () => void): P
       buttons.push(b);
       choicesEl.append(b);
     });
-    if (canThink) {
+    if (eliminate !== null && eliminate.available()) {
       const think = document.createElement('button');
       think.type = 'button';
       think.className = 'think';
-      think.textContent = 'Think for a second (once per debate)';
+      think.textContent = `${eliminate.name}: strike one out`;
       think.addEventListener('click', () => {
         unlockAudio();
         const i = options.findIndex((c, k) => !c.right && !buttons[k]!.classList.contains('gone'));
         if (i >= 0) buttons[i]!.classList.add('gone');
         think.classList.add('gone');
         sfx.blip(900);
-        onThink();
+        eliminate.use();
       });
       choicesEl.append(think);
     }
@@ -260,57 +269,134 @@ function choose(statement: Statement, canThink: boolean, onThink: () => void): P
   });
 }
 
-function hit(side: Side): void {
+function hit(side: Side, pips = 1): void {
   if (match === null) return;
-  match.pips[side] = Math.max(0, match.pips[side] - 1);
+  match.pips[side] = Math.max(0, match.pips[side] - pips);
   stage.hitAt[side] = performance.now();
   stage.cheerAt[side === 'left' ? 'right' : 'left'] = performance.now();
   renderPlates();
 }
 
-/** One debate. Resolves to true if the player wins it. */
+const ROUNDS = ['Quarterfinal', 'Semifinal', 'Final'] as const;
+const ROUND_RULES = [
+  'One good reply settles each point: pick the one that actually refutes it.',
+  'They will not fold at once any more. Press them with your own method first, then refute.',
+  'A finalist wriggles twice. Press, press again, and only then refute.',
+] as const;
+
+/**
+ * One debate. `round` is 0 for the quarterfinal: every later round adds one exchange of pressing and dodging before
+ * the rebuttal. Resolves to true if the player wins.
+ */
 async function debate(me: Philosopher, opp: Philosopher, round: number): Promise<boolean> {
   match = { me, opp, pips: { left: 2, right: 3 }, max: { left: 2, right: 3 } };
   stage.left = me.id;
   stage.right = opp.id;
   renderPlates();
-  let canThink = true;
+  let abilityLeft = true;
+  const ability = me.ability;
+  const eliminate: Eliminate | null =
+    ability.kind === 'eliminate'
+      ? {
+          name: ability.name,
+          available: () => abilityLeft,
+          use: () => {
+            abilityLeft = false;
+          },
+        }
+      : null;
 
-  await say('owl', `Debate ${round}. ${me.name} against ${opp.name}. They will say something deep. Pick the reply that actually refutes it. Hoo.`);
+  /** A wrong reply: the owl sighs, the opponent out-deeps the player. True if the player is out. */
+  const slip = async (): Promise<boolean> => {
+    sfx.wrong();
+    await say('owl', pick(OWL_WRONG));
+    await shout('right', 'SO DEEP!');
+    if (ability.kind === 'shrug' && abilityLeft) {
+      abilityLeft = false;
+      await say('owl', `${me.name} does not even blink. ${ability.name}: the first slip costs nothing.`);
+      return false;
+    }
+    sfx.hit();
+    hit('left');
+    await say('right', opp.gloat);
+    if (match!.pips.left > 0) return false;
+    sfx.lose();
+    await say('owl', `${me.name} is out of credibility. ${opp.name} wins by sounding deeper.`);
+    return true;
+  };
+
+  await say('owl', `${ROUNDS[round]}: ${me.name} against ${opp.name}. ${ROUND_RULES[round]} Hoo.`);
   await say('right', opp.intro);
 
   for (const statement of shuffle(opp.statements)) {
     await say('right', statement.deep);
-    const choice = await choose(statement, canThink, () => {
-      canThink = false;
-    });
+    let heard = statement.deep;
+    let dropped = false;
+
+    // Pressing: the player's own method against the opponent's dodges.
+    const presses = shuffle(me.press);
+    const dodges = shuffle(opp.dodge);
+    for (let step = 0; step < round && !dropped; step++) {
+      const options = shuffle<Choice>([
+        { text: fill(presses[step % presses.length]!, statement), right: true },
+        ...shuffle(me.pose)
+          .slice(0, 2)
+          .map((t) => ({ text: fill(t, statement), right: false })),
+      ]);
+      const choice = await choose(heard, `Press them (${step + 1} of ${round})`, options, eliminate);
+      await shout('left', 'HOLD ON!');
+      await say('left', choice.text);
+      if (choice.right) {
+        stage.hitAt.right = performance.now();
+        sfx.blip(240);
+        heard = fill(dodges[step % dodges.length]!, statement);
+        await say('right', heard);
+      } else {
+        if (await slip()) return false;
+        dropped = true;
+      }
+    }
+    if (dropped) continue;
+
+    const options = shuffle<Choice>([
+      { text: statement.rebuttal, right: true },
+      ...statement.shallow.map((text) => ({ text, right: false })),
+    ]);
+    const choice = await choose(heard, 'Your rebuttal', options, eliminate);
     await shout('left', 'ACTUALLY!');
-    await say('left', choice.text);
+    await say('left', me.opener + choice.text);
     if (choice.right) {
+      const twice = ability.kind === 'double' && abilityLeft;
+      if (twice) abilityLeft = false;
       sfx.hit();
-      hit('right');
-      await say('owl', `Point to ${me.name}. ${statement.fact}`);
+      hit('right', twice ? 2 : 1);
+      await say('owl', `${twice ? `Two points to ${me.name}, for ${ability.name}.` : `Point to ${me.name}.`} ${statement.fact}`);
       if (match.pips.right === 0) {
         sfx.win();
         await say('right', opp.defeat);
         return true;
       }
-    } else {
-      sfx.wrong();
-      await say('owl', pick(OWL_WRONG));
-      await shout('right', 'SO DEEP!');
-      sfx.hit();
-      hit('left');
-      await say('right', opp.gloat);
-      if (match.pips.left === 0) {
-        sfx.lose();
-        await say('owl', `${me.name} is out of credibility. ${opp.name} wins by sounding deeper.`);
-        return false;
-      }
+    } else if (await slip()) {
+      return false;
     }
   }
-  // Not reachable with 2 against 3 over four statements, but the types do not know that.
-  return match.pips.right === 0;
+  // Out of statements with both still standing (possible after a shrug): the opponent must be down to one pip.
+  const won = match.pips.right <= 1;
+  if (won) {
+    sfx.win();
+    await say('owl', `${opp.name} has run out of deep things to say. ${me.name} goes through.`);
+    await say('right', opp.defeat);
+  } else {
+    sfx.lose();
+    await say('owl', `Time. ${opp.name} still sounds deeper, and goes through.`);
+  }
+  return won;
+}
+
+interface Tie {
+  a: Philosopher;
+  b: Philosopher;
+  winner: Philosopher | null;
 }
 
 function showOverlay(build: (root: HTMLElement) => void): void {
@@ -336,6 +422,34 @@ function add(root: HTMLElement, tag: string, text: string, className = ''): HTML
   return node;
 }
 
+/** Draws the three rounds side by side; rounds not drawn yet show question marks. */
+function renderBracket(root: HTMLElement, rounds: Tie[][], me: Philosopher): void {
+  const bracket = document.createElement('div');
+  bracket.className = 'bracket';
+  ROUNDS.forEach((title, r) => {
+    const col = document.createElement('div');
+    col.className = 'col';
+    add(col, 'span', title, 'rt');
+    const ties = document.createElement('div');
+    ties.className = 'ties';
+    const count = 4 >> r;
+    for (let i = 0; i < count; i++) {
+      const tie = rounds[r]?.[i];
+      const box = document.createElement('div');
+      box.className = 'tie';
+      for (const who of tie === undefined ? [null, null] : [tie.a, tie.b]) {
+        const row = add(box, 'span', who === null ? '?' : who.name);
+        if (who !== null && who.id === me.id) row.classList.add('me');
+        if (who !== null && tie !== undefined && tie.winner !== null) row.classList.add(tie.winner.id === who.id ? 'won' : 'lost');
+      }
+      ties.append(box);
+    }
+    col.append(ties);
+    bracket.append(col);
+  });
+  root.append(bracket);
+}
+
 function titleScreen(): Promise<void> {
   const [a, b] = shuffle(PHILOSOPHERS);
   match = null;
@@ -350,7 +464,7 @@ function titleScreen(): Promise<void> {
     showOverlay((root) => {
       add(root, 'h1', 'DEEP COURT');
       add(root, 'h2', 'Philosophers fighting');
-      add(root, 'p', 'Seven great minds have discovered inspirational quotes. Out-argue them before they out-deep you.');
+      add(root, 'p', "Eight great minds have discovered inspirational quotes. Out-argue three of them, in your own philosopher's way, before they out-deep you.");
       const start = button('Enter the agora');
       start.addEventListener('click', () => {
         unlockAudio();
@@ -380,6 +494,7 @@ function selectScreen(): Promise<Philosopher> {
         b.append(c);
         add(b, 'span', p.name, 'n');
         add(b, 'span', p.tagline, 't');
+        add(b, 'span', `${p.ability.name}: ${ABILITY_TEXT[p.ability.kind]}`, 'a');
         b.addEventListener('click', () => {
           unlockAudio();
           sfx.select();
@@ -392,20 +507,39 @@ function selectScreen(): Promise<Philosopher> {
   });
 }
 
-function endScreen(me: Philosopher, wins: number, total: number): Promise<void> {
+function bracketScreen(rounds: Tie[][], me: Philosopher, opp: Philosopher, round: number): Promise<void> {
   return new Promise((resolve) => {
     showOverlay((root) => {
-      const all = wins === total;
+      add(root, 'h2', round === 0 ? 'The draw' : `Through to the ${ROUNDS[round]!.toLowerCase()}`);
+      renderBracket(root, rounds, me);
+      const rule = round === 0 ? 'One reply per point.' : round === 1 ? 'One press, then the rebuttal.' : 'Two presses, then the rebuttal.';
+      add(root, 'p', `${ROUNDS[round]}: ${me.name} against ${opp.name}. ${rule}`, 'small');
+      const go = button('Debate');
+      go.addEventListener('click', () => {
+        unlockAudio();
+        sfx.select();
+        resolve();
+      });
+      root.append(go);
+      go.focus();
+    });
+  });
+}
+
+function endScreen(rounds: Tie[][], me: Philosopher, wins: number): Promise<void> {
+  return new Promise((resolve) => {
+    showOverlay((root) => {
+      const all = wins === ROUNDS.length;
       add(root, 'h1', all ? 'PHILOSOPHER KING' : 'OUT-DEEPED');
-      add(root, 'h2', `${me.name} won ${wins} of ${total} debates`);
+      add(root, 'h2', all ? `${me.name} wins the tournament` : `${me.name} went out in the ${ROUNDS[wins]!.toLowerCase()}`);
+      renderBracket(root, rounds, me);
       add(
         root,
         'p',
         all
-          ? '"The owl of Minerva spreads its wings only at dusk." Hegel wrote that. He was not invited, because nobody could refute a sentence they could not finish reading.'
-          : wins === 0
-            ? 'The crowd nods slowly at your opponent and shares the quote over a sunset photo.'
-            : 'A decent run. Somewhere, a sunset photo with your opponent\'s quote on it is getting a lot of likes.',
+          ? '"The owl of Minerva spreads its wings only at dusk." Hegel wrote that. He was not invited: nobody could refute a sentence they could not finish reading.'
+          : "Somewhere, a sunset photo with your opponent's quote on it is getting a lot of likes.",
+        'small',
       );
       const again = button('Debate again');
       again.addEventListener('click', () => {
@@ -419,30 +553,56 @@ function endScreen(me: Philosopher, wins: number, total: number): Promise<void> 
   });
 }
 
+function pairUp(players: Philosopher[]): Tie[] {
+  const ties: Tie[] = [];
+  for (let i = 0; i < players.length; i += 2) ties.push({ a: players[i]!, b: players[i + 1]!, winner: null });
+  return ties;
+}
+
+async function tournament(me: Philosopher): Promise<void> {
+  let alive = shuffle(PHILOSOPHERS);
+  const rounds: Tie[][] = [];
+  let wins = 0;
+  for (let round = 0; round < ROUNDS.length; round++) {
+    const ties = pairUp(alive);
+    rounds.push(ties);
+    const mine = ties.find((t) => t.a.id === me.id || t.b.id === me.id)!;
+    const opp = mine.a.id === me.id ? mine.b : mine.a;
+    await bracketScreen(rounds, me, opp, round);
+    overlay.hidden = true;
+    const won = await debate(me, opp, round);
+    mine.winner = won ? me : opp;
+    // The other debates happen off stage.
+    for (const t of ties) t.winner ??= pick([t.a, t.b]);
+    if (!won) break;
+    wins++;
+    alive = ties.map((t) => t.winner!);
+  }
+  await endScreen(rounds, me, wins);
+}
+
 async function run(): Promise<void> {
+  const by = (id: Philosopher['id']) => PHILOSOPHERS.find((p) => p.id === id)!;
   if (location.hash === '#shot-select') {
     void selectScreen();
     return;
   }
+  if (location.hash === '#shot-bracket') {
+    const rounds = [pairUp(PHILOSOPHERS)];
+    for (const t of rounds[0]!) t.winner = t.a;
+    rounds.push(pairUp(rounds[0]!.map((t) => t.winner!)));
+    void bracketScreen(rounds, by('socrates'), by('descartes'), 1);
+    return;
+  }
   if (SHOT) {
-    const me = PHILOSOPHERS.find((p) => p.id === 'socrates')!;
-    const opp = PHILOSOPHERS.find((p) => p.id === 'nietzsche')!;
-    await debate(me, opp, 1);
+    await debate(by('socrates'), by('nietzsche'), location.hash === '#shot-press' ? 1 : 0);
     return;
   }
   for (;;) {
     await titleScreen();
     const me = await selectScreen();
-    overlay.hidden = true;
     portraits.length = 0;
-    const opponents = shuffle(PHILOSOPHERS.filter((p) => p.id !== me.id));
-    let wins = 0;
-    for (const opp of opponents) {
-      const won = await debate(me, opp, wins + 1);
-      if (!won) break;
-      wins++;
-    }
-    await endScreen(me, wins, opponents.length);
+    await tournament(me);
   }
 }
 

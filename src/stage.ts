@@ -32,6 +32,7 @@ interface Look {
 
 const LOOKS: Record<PhilosopherId, Look> = {
   socrates: { skin: '#e8b890', hair: '#f1efe8', robe: '#efe9d8', lip: '#9a5a48' },
+  plato: { skin: '#e0b088', hair: '#4a4038', robe: '#3d5f8a', lip: '#8a4e40' },
   diogenes: { skin: '#c98f62', hair: '#6b6257', robe: '#7a5a3a', lip: '#7a4636' },
   descartes: { skin: '#edc9a8', hair: '#2b2018', robe: '#1c1c24', lip: '#a35f52' },
   kant: { skin: '#f0d2b8', hair: '#e9e6e0', robe: '#5a3d2e', lip: '#a8655a' },
@@ -242,6 +243,28 @@ function drawPhilosopher(ctx: CanvasRenderingContext2D, id: PhilosopherId, side:
       r(6, 19, 1, 11, '#cfc7b0');
       r(10, 21, 1, 9, '#cfc7b0');
       r(14, 22, 1, 8, '#cfc7b0');
+      break;
+    }
+    case 'plato': {
+      r(7, 3, 12, 3, look.hair);
+      r(7, 5, 2, 6, look.hair);
+      r(17, 5, 2, 3, look.hair);
+      r(8, 2, 2, 1, look.hair);
+      r(12, 2, 2, 1, look.hair);
+      r(16, 2, 1, 1, look.hair);
+      r(7, 5, 12, 1, '#f4f4f4'); // fillet
+      r(10, 8, 2, 1, look.hair);
+      r(14, 8, 3, 1, look.hair);
+      r(8, 12, 10, 4, look.hair);
+      r(9, 16, 8, 2, look.hair);
+      r(10, 18, 6, 1, look.hair);
+      r(11, 15, 1, 3, '#63574c');
+      r(15, 14, 1, 3, '#63574c');
+      mouth();
+      r(7, 20, 1, 10, '#2c4668');
+      r(11, 22, 1, 8, '#2c4668');
+      r(16, 21, 1, 9, '#2c4668');
+      r(19, 19, 2, 2, '#e8c040');
       break;
     }
     case 'diogenes': {

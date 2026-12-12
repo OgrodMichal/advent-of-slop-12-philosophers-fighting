@@ -381,6 +381,65 @@ body {
   color: #b8a8e0;
 }
 
+.roster .a {
+  font-size: clamp(11px, 1.9cqw, 18px);
+  line-height: 0.95;
+  padding: 0 0.8cqw;
+  color: #ffe9a0;
+}
+
+.bracket {
+  display: flex;
+  gap: 2cqw;
+  width: 100%;
+  align-items: stretch;
+}
+.bracket .col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+}
+.bracket .rt {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(7px, 1.4cqw, 14px);
+  color: #b8a8e0;
+}
+.bracket .ties {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 1.2cqw;
+}
+.bracket .tie {
+  border: 0.35cqw solid #6a5a9a;
+  background: #241a4a;
+}
+.bracket .tie span {
+  display: block;
+  padding: 0.8cqw 0.6cqw;
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(7px, 1.5cqw, 15px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bracket .tie span + span {
+  border-top: 0.2cqw solid #6a5a9a;
+}
+.bracket .tie .me {
+  color: var(--gold);
+}
+.bracket .tie .won {
+  background: #3a2c6e;
+}
+.bracket .tie .lost {
+  color: #6a5a9a;
+  text-decoration: line-through;
+}
+
 /* Tall, narrow screens: the dialogue is free to grow under the stage. */
 @media (max-aspect-ratio: 4/5) {
   #app {

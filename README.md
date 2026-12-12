@@ -3,10 +3,18 @@
 Day 12 of [Advent of AI Slop](https://advent-of-slop.quesma.com/day/12/): "Create a pixel fighter game between
 philosophers."
 
-A pixel debate game. Seven philosophers (Socrates, Diogenes, Descartes, Kant, Nietzsche, Camus and de Beauvoir) have
-discovered inspirational quotes. Each one says something "deep"; you pick the one reply out of three that actually
-refutes it (the other two are about the same thing and only sound deep), and the Owl of Minerva tells you what the philosopher really wrote. Two wrong replies and you are out of
-credibility; three right ones and you move on to the next opponent.
+A pixel debate tournament. Eight philosophers (Socrates, Plato, Diogenes, Descartes, Kant, Nietzsche, Camus and de
+Beauvoir) have discovered inspirational quotes. You pick one and are drawn into a bracket of quarterfinal, semifinal
+and final; the other debates happen off stage.
+
+- Each opponent says something "deep". Out of three replies about the same thing, one actually refutes it, and the Owl
+  of Minerva then tells you what the philosopher really wrote.
+- From the semifinal on, opponents do not fold at once: you first have to press them (once in the semifinal, twice in
+  the final) and they dodge. The pressing replies are your own philosopher's: one is their real method as a question,
+  the other two are their catchphrases turned into captions.
+- Who you play also decides your once-per-debate ability: strike out a wrong reply, shrug off your first slip, or make
+  your first rebuttal count twice.
+- Two wrong replies and you are out of credibility; take the opponent's three and you go through.
 
 Play it: https://ogrodmichal.github.io/advent-of-slop-12-philosophers-fighting/
 
@@ -18,7 +26,7 @@ Play it: https://ogrodmichal.github.io/advent-of-slop-12-philosophers-fighting/
 - The pixel art is drawn in code (`src/stage.ts`) and the sounds are synthesized in the browser (`src/audio.ts`).
   No pictures or sound files are loaded.
 - The "deep" statements are parody. The facts the owl gives refer to the philosophers' own works and to the usual
-  sources about them: Plato's "Apology", Diogenes Laertius' "Lives of the Eminent Philosophers", Plutarch's "Life of
+  sources about them: Plato's "Apology", "Republic", "Parmenides" and "Symposium", Diogenes Laertius' "Lives of the Eminent Philosophers", Plutarch's "Life of
   Alexander", Descartes' "Discourse on the Method" and "Meditations", Kant's "Groundwork", "Critique of Pure
   Reason" and "On a Supposed Right to Lie", Nietzsche's "The Gay Science", "Twilight of the Idols", "Beyond Good and
   Evil" and "Thus Spoke Zarathustra", Camus' "The Myth of Sisyphus" and "Return to Tipasa", and de Beauvoir's "The
