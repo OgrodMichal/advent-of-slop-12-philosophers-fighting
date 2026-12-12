@@ -279,7 +279,7 @@ function hit(side: Side, pips = 1): void {
 
 const ROUNDS = ['Quarterfinal', 'Semifinal', 'Final'] as const;
 const ROUND_RULES = [
-  'One good reply settles each point: pick the one that actually refutes it.',
+  'Pick the reply that actually refutes each point. A slip costs you credibility; a rebuttal that lands wins one back.',
   'They will not fold at once any more. Press them with your own method first, then refute.',
   'A finalist wriggles twice. Press, press again, and only then refute.',
 ] as const;
@@ -289,7 +289,7 @@ const ROUND_RULES = [
  * the rebuttal. Resolves to true if the player wins.
  */
 async function debate(me: Philosopher, opp: Philosopher, round: number): Promise<boolean> {
-  match = { me, opp, pips: { left: 2, right: 3 }, max: { left: 2, right: 3 } };
+  match = { me, opp, pips: { left: 3, right: 3 }, max: { left: 3, right: 3 } };
   stage.left = me.id;
   stage.right = opp.id;
   renderPlates();
@@ -329,7 +329,11 @@ async function debate(me: Philosopher, opp: Philosopher, round: number): Promise
   await say('owl', `${ROUNDS[round]}: ${me.name} against ${opp.name}. ${ROUND_RULES[round]} Hoo.`);
   await say('right', opp.intro);
 
-  for (const statement of shuffle(opp.statements)) {
+  // A statement the player slips on is not lost: it goes to the back of the queue and comes round again.
+  const queue = shuffle(opp.statements);
+  for (;;) {
+    const statement = queue.shift()!;
+    queue.push(statement);
     await say('right', statement.deep);
     let heard = statement.deep;
     let dropped = false;
@@ -360,18 +364,25 @@ async function debate(me: Philosopher, opp: Philosopher, round: number): Promise
     if (dropped) continue;
 
     const options = shuffle<Choice>([
-      { text: statement.rebuttal, right: true },
+      { text: statement.replies[me.id] ?? statement.rebuttal, right: true },
       ...statement.shallow.map((text) => ({ text, right: false })),
     ]);
     const choice = await choose(heard, 'Your rebuttal', options, eliminate);
     await shout('left', 'ACTUALLY!');
-    await say('left', me.opener + choice.text);
+    await say('left', choice.text);
     if (choice.right) {
       const twice = ability.kind === 'double' && abilityLeft;
       if (twice) abilityLeft = false;
       sfx.hit();
       hit('right', twice ? 2 : 1);
-      await say('owl', `${twice ? `Two points to ${me.name}, for ${ability.name}.` : `Point to ${me.name}.`} ${statement.fact}`);
+      // A rebuttal that lands wins the crowd back.
+      const regained = match.pips.left < match.max.left;
+      if (regained) {
+        match.pips.left++;
+        renderPlates();
+      }
+      const points = twice ? `Two points to ${me.name}, for ${ability.name}.` : `Point to ${me.name}.`;
+      await say('owl', `${points} ${statement.fact}${regained ? ' The crowd applauds: one credibility back.' : ''}`);
       if (match.pips.right === 0) {
         sfx.win();
         await say('right', opp.defeat);
@@ -381,17 +392,6 @@ async function debate(me: Philosopher, opp: Philosopher, round: number): Promise
       return false;
     }
   }
-  // Out of statements with both still standing (possible after a shrug): the opponent must be down to one pip.
-  const won = match.pips.right <= 1;
-  if (won) {
-    sfx.win();
-    await say('owl', `${opp.name} has run out of deep things to say. ${me.name} goes through.`);
-    await say('right', opp.defeat);
-  } else {
-    sfx.lose();
-    await say('owl', `Time. ${opp.name} still sounds deeper, and goes through.`);
-  }
-  return won;
 }
 
 /** However the final went, Kai ends it his way. */
@@ -491,7 +491,7 @@ function titleScreen(): Promise<void> {
         resolve();
       });
       root.append(start);
-      add(root, 'p', 'Click or press Space to read on. Pick replies with 1, 2, 3.', 'small');
+      add(root, 'p', 'Click or press Space to read on. Pick replies with 1, 2, 3. Every rebuttal that lands wins back one credibility.', 'small');
       start.focus();
     });
   });

@@ -16,7 +16,9 @@ loses.
   the other two are their catchphrases turned into captions.
 - Who you play also decides your once-per-debate ability: strike out a wrong reply, shrug off your first slip, or make
   your first rebuttal count twice.
-- Two wrong replies and you are out of credibility; take the opponent's three and you go through.
+- The rebuttal itself is written separately for every philosopher you can play: the same point, made their way.
+- You and your opponent have three credibility each. A wrong reply costs you one and the statement comes round again
+  later; a rebuttal that lands takes one from the opponent and wins one of yours back.
 
 Play it: https://ogrodmichal.github.io/advent-of-slop-12-philosophers-fighting/
 
