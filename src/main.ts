@@ -4,6 +4,7 @@ import '@fontsource/press-start-2p';
 import '@fontsource/vt323';
 import './style.css';
 import { ABILITY_TEXT, BOSS, OWL_WRONG, PHILOSOPHERS, type Philosopher, type Statement } from './data';
+import { CROWD, MORE, MORE_OWL_WRONG } from './more';
 import { isMuted, setMuted, sfx, unlockAudio } from './audio';
 import { H, W, drawPortrait, drawStage, newStage, type Side, type Speaker } from './stage';
 
@@ -70,6 +71,28 @@ function shuffle<T>(items: readonly T[]): T[] {
     [a[i], a[j]] = [a[j]!, a[i]!];
   }
   return a;
+}
+
+/** Everything that could otherwise be said twice in one tournament is dealt from these, once. */
+interface Decks {
+  press: string[];
+  pose: string[];
+  owl: string[];
+  crowd: string[];
+}
+
+function newDecks(me: Philosopher): Decks {
+  return {
+    press: shuffle([...me.press, ...MORE[me.id].press]),
+    pose: shuffle([...me.pose, ...MORE[me.id].pose]),
+    owl: shuffle([...OWL_WRONG, ...MORE_OWL_WRONG]),
+    crowd: shuffle(CROWD),
+  };
+}
+
+/** The next unused line. The decks are sized for the longest possible tournament, so they do not run out. */
+function draw(deck: string[]): string {
+  return deck.shift() ?? '...';
 }
 
 function pick<T>(items: readonly T[]): T {
@@ -279,7 +302,7 @@ function hit(side: Side, pips = 1): void {
 
 const ROUNDS = ['Quarterfinal', 'Semifinal', 'Final'] as const;
 const ROUND_RULES = [
-  'Pick the reply that actually refutes each point. A slip costs you credibility; a rebuttal that lands wins one back.',
+  'Four points each, said once. Pick the reply that actually refutes it. A slip costs you credibility; a rebuttal that lands wins one back.',
   'They will not fold at once any more. Press them with your own method first, then refute.',
   'A finalist wriggles twice. Press, press again, and only then refute.',
 ] as const;
@@ -288,7 +311,7 @@ const ROUND_RULES = [
  * One debate. `round` is 0 for the quarterfinal: every later round adds one exchange of pressing and dodging before
  * the rebuttal. Resolves to true if the player wins.
  */
-async function debate(me: Philosopher, opp: Philosopher, round: number): Promise<boolean> {
+async function debate(me: Philosopher, opp: Philosopher, round: number, decks: Decks): Promise<boolean> {
   match = { me, opp, pips: { left: 3, right: 3 }, max: { left: 3, right: 3 } };
   stage.left = me.id;
   stage.right = opp.id;
@@ -306,19 +329,22 @@ async function debate(me: Philosopher, opp: Philosopher, round: number): Promise
         }
       : null;
 
+  const dodges = shuffle([...opp.dodge, ...MORE[opp.id].dodge]);
+  const gloats = [opp.gloat, ...shuffle(MORE[opp.id].gloat)];
+
   /** A wrong reply: the owl sighs, the opponent out-deeps the player. True if the player is out. */
   const slip = async (): Promise<boolean> => {
     sfx.wrong();
-    await say('owl', pick(OWL_WRONG));
+    await say('owl', draw(decks.owl));
     await shout('right', 'SO DEEP!');
     if (ability.kind === 'shrug' && abilityLeft) {
       abilityLeft = false;
-      await say('owl', `${me.name} does not even blink. ${ability.name}: the first slip costs nothing.`);
+      await say('owl', `${me.name} does not even blink at ${opp.name}. ${ability.name}: the first slip costs nothing.`);
       return false;
     }
     sfx.hit();
     hit('left');
-    await say('right', opp.gloat);
+    await say('right', draw(gloats));
     if (match!.pips.left > 0) return false;
     sfx.lose();
     await say('owl', `${me.name} is out of credibility. ${opp.name} wins by sounding deeper.`);
@@ -329,24 +355,18 @@ async function debate(me: Philosopher, opp: Philosopher, round: number): Promise
   await say('owl', `${ROUNDS[round]}: ${me.name} against ${opp.name}. ${ROUND_RULES[round]} Hoo.`);
   await say('right', opp.intro);
 
-  // A statement the player slips on goes to the back of the queue and comes round again; one that has been refuted
-  // is gone for good. Three credibility against four statements, so the queue cannot run dry first.
-  const queue = shuffle(opp.statements);
-  for (;;) {
-    const statement = queue.shift()!;
+  // Every statement is said once, whether the player refutes it or slips on it.
+  for (const statement of shuffle(opp.statements)) {
     await say('right', statement.deep);
     let heard = statement.deep;
     let dropped = false;
 
     // Pressing: the player's own method against the opponent's dodges.
-    const presses = shuffle(me.press);
-    const dodges = shuffle(opp.dodge);
     for (let step = 0; step < round && !dropped; step++) {
       const options = shuffle<Choice>([
-        { text: fill(presses[step % presses.length]!, statement), right: true },
-        ...shuffle(me.pose)
-          .slice(0, 2)
-          .map((t) => ({ text: fill(t, statement), right: false })),
+        { text: fill(draw(decks.press), statement), right: true },
+        { text: fill(draw(decks.pose), statement), right: false },
+        { text: fill(draw(decks.pose), statement), right: false },
       ]);
       const choice = await choose(heard, `Press them (${step + 1} of ${round})`, options, eliminate);
       await shout('left', 'HOLD ON!');
@@ -354,12 +374,11 @@ async function debate(me: Philosopher, opp: Philosopher, round: number): Promise
       if (choice.right) {
         stage.hitAt.right = performance.now();
         sfx.blip(240);
-        heard = fill(dodges[step % dodges.length]!, statement);
+        heard = fill(draw(dodges), statement);
         await say('right', heard);
       } else {
         if (await slip()) return false;
         dropped = true;
-        queue.push(statement);
       }
     }
     if (dropped) continue;
@@ -382,18 +401,28 @@ async function debate(me: Philosopher, opp: Philosopher, round: number): Promise
         match.pips.left++;
         renderPlates();
       }
-      const points = twice ? `Two points to ${me.name}, for ${ability.name}.` : `Point to ${me.name}.`;
-      await say('owl', `${points} ${statement.fact}${regained ? ' The crowd applauds: one credibility back.' : ''}`);
+      const points = twice ? `That one counts twice against ${opp.name}: ${ability.name}. ` : '';
+      await say('owl', `${points}${statement.fact}${regained ? ` ${draw(decks.crowd)}` : ''}`);
       if (match.pips.right === 0) {
         sfx.win();
         await say('right', opp.defeat);
         return true;
       }
-    } else {
-      if (await slip()) return false;
-      queue.push(statement);
-    }
+    } else if (await slip()) return false;
   }
+
+  // Nothing left to say: the owl counts what is left of each side's credibility. Level goes to the player, who
+  // still has replies.
+  const { left, right } = match.pips;
+  if (left >= right) {
+    sfx.win();
+    await say('owl', `${opp.name} has run out of deep things to say. On credibility it is ${left} to ${right}: ${me.name} goes through.`);
+    await say('right', opp.defeat);
+    return true;
+  }
+  sfx.lose();
+  await say('owl', `${opp.name} has run out of deep things to say, and is still ahead on credibility, ${right} to ${left}. ${opp.name} wins.`);
+  return false;
 }
 
 /** However the final went, Kai ends it his way. */
@@ -493,7 +522,7 @@ function titleScreen(): Promise<void> {
         resolve();
       });
       root.append(start);
-      add(root, 'p', 'Click or press Space to read on. Pick replies with 1, 2, 3. Every rebuttal that lands wins back one credibility.', 'small');
+      add(root, 'p', 'Click or press Space to read on. Pick replies with 1, 2, 3. Every rebuttal that lands wins back one credibility. Nobody says the same thing twice.', 'small');
       start.focus();
     });
   });
@@ -590,6 +619,7 @@ async function tournament(me: Philosopher): Promise<void> {
   const rounds: Tie[][] = [];
   let wins = 0;
   let walkover = false;
+  const decks = newDecks(me);
   for (let round = 0; round < ROUNDS.length; round++) {
     // The final is never the one the bracket promised.
     const last = round === ROUNDS.length - 1;
@@ -599,7 +629,7 @@ async function tournament(me: Philosopher): Promise<void> {
     const opp = mine.a.id === me.id ? mine.b : mine.a;
     await bracketScreen(rounds, me, opp, round);
     overlay.hidden = true;
-    const won = await debate(me, opp, round);
+    const won = await debate(me, opp, round, decks);
     mine.winner = won ? me : opp;
     // The other debates happen off stage.
     for (const t of ties) t.winner ??= pick([t.a, t.b]);
@@ -630,8 +660,8 @@ async function run(): Promise<void> {
     return;
   }
   if (SHOT) {
-    if (location.hash === '#shot-boss') await debate(by('socrates'), BOSS, 2);
-    else await debate(by('socrates'), by('nietzsche'), location.hash === '#shot-press' ? 1 : 0);
+    if (location.hash === '#shot-boss') await debate(by('socrates'), BOSS, 2, newDecks(by('socrates')));
+    else await debate(by('socrates'), by('nietzsche'), location.hash === '#shot-press' ? 1 : 0, newDecks(by('socrates')));
     return;
   }
   for (;;) {
